@@ -47,6 +47,9 @@
         "total_price": "總金額"
     },
     "patterns": {
+        "selectCategory": "請先選擇分類",
+        "chooseCategoryFirst": "選擇分類後顯示圖案",
+        "uncategorized": "未分類",
         "all": "所有圖案",
         "pets": "寵物系列",
         "alphabet": "字母系列"

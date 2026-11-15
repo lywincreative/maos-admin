@@ -9,10 +9,11 @@
       v-model="activeCategory"
       :items="categories"
       value-key="key"
+      :placeholder="$t('patterns.selectCategory')"
       class="pattern-category-select w-full mb-4"
     />
 
-    <div class="patterns-grid">
+    <div v-if="activeCategory" class="patterns-grid">
       <div v-for="pattern in filteredPatterns" :key="pattern.id" class="pattern-card" @click="addPattern(pattern.id)"
         @dragstart="onDragStart(pattern, $event)" draggable="true">
         <!-- <div class="pattern-thumbnail" v-html="pattern.svg" /> -->
@@ -23,6 +24,11 @@
           <span class="pattern-name">{{ appStore.locale === "zh-TW" ? pattern.name_zh : pattern.name_en }}</span>
         </div> -->
       </div>
+    </div>
+
+    <div v-else class="category-empty-state">
+      <Icon name="material-symbols:filter-alt-outline" class="text-[30px]" />
+      <span>{{ $t("patterns.chooseCategoryFirst") }}</span>
     </div>
 
     <!-- <div class="grid grid-cols-4 gap-3">
@@ -62,15 +68,40 @@ const designStore = useDesignStore();
 
 
 // 分類選項
-const categories = ref<SelectMenuItem[]>([
-  { key: "all", label: $t("patterns.all") },
-  { key: "pets", label: $t("patterns.pets") },
-  { key: "alphabet", label: $t("patterns.alphabet") }
-]);
-const activeCategory = ref("all");
+const activeCategory = ref<string | null>(null);
 
 // 計算屬性
-const patterns = ref([]);
+const patterns = ref<any[]>([]);
+
+const getTagKey = (tag: unknown) => {
+  if (typeof tag === "string") return tag.trim();
+  if (!tag || typeof tag !== "object") return "";
+
+  const value = tag as Record<string, unknown>;
+  return String(value.name || value.label || value.value || value.id || "").trim();
+};
+
+const getPatternCategories = (pattern: any) => {
+  const tags = Array.isArray(pattern.tags) ? pattern.tags : [];
+  const keys = tags.map(getTagKey).filter(Boolean);
+  return keys.length ? keys : ["__uncategorized"];
+};
+
+const categories = computed<SelectMenuItem[]>(() => {
+  const categoryKeys = new Set<string>();
+
+  patterns.value.forEach((pattern) => {
+    getPatternCategories(pattern).forEach((category) => categoryKeys.add(category));
+  });
+
+  return [
+    { key: "all", label: $t("patterns.all") },
+    ...Array.from(categoryKeys).map((key) => ({
+      key,
+      label: key === "__uncategorized" ? $t("patterns.uncategorized") : key,
+    })),
+  ];
+});
 // const patterns = computed(() => designStore.patterns);
 // const placedPatterns = computed(() => designStore.placedPatterns);
 
@@ -129,14 +160,12 @@ onMounted(initData);
 
 // 過濾圖案
 const filteredPatterns = computed(() => {
-  let filtered = patterns.value || [];
+  if (!activeCategory.value) return [];
+  if (activeCategory.value === "all") return patterns.value;
 
-  // 分類過濾
-  if (activeCategory.value !== "all") {
-    filtered = filtered.filter((pattern: any) => pattern.tags.find((tag: any) => tag === activeCategory.value));
-  }
-
-  return filtered;
+  return patterns.value.filter((pattern) =>
+    getPatternCategories(pattern).includes(activeCategory.value as string),
+  );
 });
 
 // 方法
@@ -199,6 +228,19 @@ const onDragStart = (pattern: any, event: DragEvent) => {
   font-size: 12px;
   margin-bottom: 4px;
   color: #333;
+}
+
+.category-empty-state {
+  min-height: 112px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #64748b;
+  border: 1px dashed #cbd5e1;
+  border-radius: 8px;
+  background: #f8fafc;
+  font-size: 15px;
 }
 
 @media (max-width: 768px) {

@@ -29,6 +29,9 @@
         "pattern_selector_desc-1": "• Select pattern on plate"
     },
     "patterns": {
+        "selectCategory": "Select a category",
+        "chooseCategoryFirst": "Choose a category to view patterns",
+        "uncategorized": "Uncategorized",
         "all": "All Patterns",
         "pets": "Pets",
         "alphabet": "Alphabet"
