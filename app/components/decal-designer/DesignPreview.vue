@@ -275,7 +275,7 @@
 <script setup lang="ts">
 import html2canvas from "html2canvas-pro";
 
-import { AddToCart } from "@/api";
+import { AddToCart, AddToCustomerCart } from "@/api";
 
 const appStore = useAppStore();
 const designStore = useDesignStore();
@@ -541,8 +541,29 @@ const finishDesign = async () => {
       ...patternProducts.values(),
       { id: plateId, variation_id: variationId, quantity: 1 },
     ];
-    const response = await AddToCart(products);
-    const cartLink = response?.link || response?.data?.link;
+    let cartLink = "";
+
+    if (designStore.customerId) {
+      // 已知顧客：直接加入顧客自己的購物車
+      const response = await AddToCustomerCart(
+        designStore.customerId,
+        designStore.customerSig,
+        products.map(({ id, variation_id, quantity }) => ({
+          product_id: id,
+          variation_id,
+          quantity,
+        })),
+      );
+      cartLink = response?.cartUrl || "";
+      if (!cartLink) {
+        ElMessage.success("已成功加入您的購物車！");
+        return;
+      }
+    } else {
+      // 沒有顧客資料（例如直接開啟設計器）：沿用快速結帳連結
+      const response = await AddToCart(products);
+      cartLink = response?.link || response?.data?.link;
+    }
 
     if (!cartLink) throw new Error("Shopline did not return a cart link");
 

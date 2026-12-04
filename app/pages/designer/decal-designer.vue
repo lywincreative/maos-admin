@@ -82,6 +82,12 @@ const mobileTools: Array<{ key: MobileTool; label: string; icon: string }> = [
 ];
 
 _setToken('');
+
+// 從商店頁面點進來時，網址會帶 ?customer_id=...&sig=...
+const route = useRoute();
+onMounted(() => {
+  designStore.initCustomerFromQuery(route.query);
+});
 </script>
 
 <style scoped>
