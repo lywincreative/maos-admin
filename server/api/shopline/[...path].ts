@@ -1,40 +1,30 @@
 // server/api/shopline/[...path].ts
-export default defineEventHandler(async (event) => {
-    const config = useRuntimeConfig();
-    const path = event.context.params?.path; // 取得 shopline/ 後面的完整路徑
-    const method = getMethod(event); // 取得前端傳來的 GET 或 POST
-    console.log('🚀 Bridge Triggered:', path);
+// 前端用的 SHOPLINE 轉發，只開放設計器需要的端點，避免商家 token 被拿去呼叫其他 API
+const ALLOWED_ENDPOINTS: Record<string, string[]> = {
+  "products/search": ["GET", "POST"],
+  "merchants/generate_express_link": ["POST"],
+};
 
-    // 組合真正的 Shopline API 網址
-    const targetUrl = `${config.public.shoplineApi}${path}`;
-    console.log('🚀 Target URL:', targetUrl);
-    try {
-        // 讀取前端傳來的 Body (僅限 POST/PUT)
-        let body = null;
-        if (method !== 'GET') {
-            body = await readBody(event);
-        }
+export default defineEventHandler(async (event): Promise<unknown> => {
+  const path = String(event.context.params?.path || "").replace(/^\/+|\/+$/g, "");
+  const method = getMethod(event);
 
-        // 執行轉發
-        const response = await $fetch(targetUrl, {
-            method: method,
-            headers: {
-                'Authorization': `Bearer ${config.public.shoplineAccessKey}`,
-                'Content-Type': 'application/json'
-            },
-            body: body,
-            // 如果是 GET 請求，自動把前端的 Query Params 帶過去
-            query: getQuery(event)
-        });
+  if (!ALLOWED_ENDPOINTS[path]?.includes(method)) {
+    throw createError({ statusCode: 404, statusMessage: "Not Found" });
+  }
 
-        return response;
-    } catch (err: any) {
-        console.error('Shopline API 詳細錯誤:', err.data || err);
-
-        throw createError({
-            statusCode: err.response?.status || 500,
-            statusMessage: 'Shopline API Bridge Error',
-            data: err.data
-        });
-    }
+  try {
+    const body = method === "GET" ? undefined : await readBody(event);
+    return await callShoplineAPI(path, {
+      method,
+      body,
+      query: getQuery(event),
+    });
+  } catch (err: any) {
+    console.error("Shopline API 錯誤:", path, err?.data || err?.message);
+    throw createError({
+      statusCode: err?.response?.status || err?.statusCode || 500,
+      statusMessage: "Shopline API Bridge Error",
+    });
+  }
 });

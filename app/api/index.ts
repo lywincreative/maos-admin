@@ -41,39 +41,14 @@ export async function AddToCart(addData: any) {
   }
 }
 
-// Get Cart ID
-export async function GetCartId(id: string) {
-  try {
-    const response = await  $fetch<any>(`/api/shopline/carts/find`, {
-      credentials: 'include',
-      method: 'GET',
-      query: { 'owner_id': id, 'owner_type': 'Guest' }
-    })
-
-    return response.data.cart_id;
-  } catch (err: any) {
-    console.error('AddToCart Error:', err);
-    throw err;
-  }
-}
-
-// Get Cart
-export async function GetCart(id: string) {
-  try {
-    const response = await $fetch<any>(`/api/shopline/carts/${id}`, {
-      method: 'GET',
-    })
-
-    return response.data;
-  } catch (err: any) {
-    console.error('AddToCart Error:', err);
-    throw err;
-  }
-}
-
-export async function GetExchangeCart() {
-
-  try {
-  } catch (err: any) {
-  }
+// 加入指定顧客自己的 SHOPLINE 購物車（伺服器端呼叫 carts/find + carts/{id}/items）
+export async function AddToCustomerCart(
+  customerId: string,
+  sig: string | null | undefined,
+  items: Array<{ product_id: string; variation_id?: string; quantity: number }>,
+) {
+  return await $fetch<{ ok: boolean; cartId: string; cartUrl: string }>('/api/cart/add', {
+    method: 'POST',
+    body: { customerId, sig: sig || undefined, items },
+  })
 }

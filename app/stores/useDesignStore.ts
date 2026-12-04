@@ -30,6 +30,10 @@ export const useDesignStore = defineStore("design", {
 
     shopline_session_id: null as string | null,
     cartId: null as string | null,
+
+    // 從商店連結帶進來的顧客 ID 與簽章，用來加入顧客自己的購物車
+    customerId: "" as string,
+    customerSig: "" as string,
   }),
 
   getters: {
@@ -110,31 +114,28 @@ export const useDesignStore = defineStore("design", {
       }
     },
 
-    async getSessionId() {
-      this.shopline_session_id = getSessionId() || "";
+    // 讀取網址上的 customer_id / sig，並存到 sessionStorage，換頁後仍保留
+    initCustomerFromQuery(query: Record<string, any>) {
+      const pick = (value: any) => String(Array.isArray(value) ? value[0] : value || "").trim();
+      let customerId = pick(query.customer_id);
+      let customerSig = pick(query.sig);
+
+      try {
+        if (customerId) {
+          sessionStorage.setItem("shopline_customer", JSON.stringify({ customerId, customerSig }));
+        } else {
+          const saved = JSON.parse(sessionStorage.getItem("shopline_customer") || "null");
+          customerId = saved?.customerId || "";
+          customerSig = saved?.customerSig || "";
+        }
+      } catch {}
+
+      this.customerId = customerId;
+      this.customerSig = customerSig;
     },
 
-    // GetCookie
-    async getCartId() {
-      // this.shopline_session_id = getSessionId() || "";
-      try {
-        // 呼叫我們寫好的 Server API Proxy
-        const response = await $fetch<any>('/api/shopline/carts/find', {
-          method: 'POST',
-          query: { owner_id: this.shopline_session_id }
-        })
-
-        this.cartId = response.data?.cart_id || '';
-      } catch (err: any) {
-        // this.error = err.data?.message || '抓取Cart id失敗'
-        console.error('Store fetchPatterns Error:', err)
-      } finally {
-        // this.loading = false
-      }
-
-
-
-      //  return useCookie<string | null>('_prod_shopline_auth_session_id_v3').value || null
+    async getSessionId() {
+      this.shopline_session_id = getSessionId() || "";
     },
 
     // 設定 Plates

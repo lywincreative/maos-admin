@@ -1,6 +1,3 @@
-// const BASE_URL = "https://open.shopline.io/v1/";
-// const auth_token = "2f02e2666086ad2bfe21a1ecaff1d6ffbfef1acdb377206570a70275deb6e929";
-// const pattern_id = "69a91f9a1936bba5ce715660";
 
 // export async function GetPatterns() {
 //   return await useFetch(`${BASE_URL}/products/search/${pattern_id}`, {

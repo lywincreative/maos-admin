@@ -175,9 +175,14 @@ export default defineNuxtConfig({
   },
 
   runtimeConfig: {
+    // 只在伺服器端可用，不會輸出到瀏覽器
+    shoplineApi: process.env.SHOPLINE_API_URL || 'https://open.shopline.io/v1',
+    shoplineAccessKey: process.env.SHOPLINE_ACCESS_KEY || '',
+    shoplineUserAgent: process.env.SHOPLINE_USER_AGENT || 'Shopline',
+    shoplineCustomerLinkSecret: process.env.SHOPLINE_CUSTOMER_LINK_SECRET || '',
     public: {
-      shoplineApi: process.env.SHOPLINE_API_URL || 'https://open.shopline.io/v1',
-      shoplineAccessKey: process.env.SHOPLINE_ACCESS_KEY || '',
+      // 商店網址，例如 https://your-shop.shoplineapp.com，加入購物車後開啟 <shop>/cart
+      shoplineShopUrl: process.env.SHOPLINE_SHOP_URL || '',
       shoplinePlateId: process.env.SHOPLINE_PLATE_CATEGORY_ID || '',
       shoplinePatternId: process.env.SHOPLINE_PATTERN_CATEGORY_ID || '',
       shoplineMerchantId: process.env.SHOPLINE_MERCHANT_ID || ''
